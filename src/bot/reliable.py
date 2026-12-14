@@ -13,7 +13,7 @@ from telegram import Update
 from telegram.error import Conflict
 from telegram.ext import Application, ApplicationHandlerStop
 
-from src.bot.health import start_health_server
+from src.bot.health import HEALTH_HOST, start_health_server
 from src.utils.retry import RetryableJobError, is_retryable_error, retry_after_seconds
 
 logger = logging.getLogger(__name__)
@@ -198,6 +198,7 @@ class ReliableUpdateRunner:
         worker_count: int = 2,
         *,
         health_port: int | None = None,
+        health_host: str | None = HEALTH_HOST,
     ) -> None:
         self.application = application
         self.store = UpdateStore(database_path)
@@ -205,6 +206,7 @@ class ReliableUpdateRunner:
         self._wake_workers = asyncio.Event()
         self._stopping = False
         self.health_port = health_port
+        self.health_host = health_host
         self._health_server: asyncio.Server | None = None
         self.last_poll_success: float | None = None
         self.consecutive_conflicts = 0
@@ -216,6 +218,7 @@ class ReliableUpdateRunner:
             self._health_server = await start_health_server(
                 self.health_port,
                 lambda: (self.last_poll_success, self._started_at, time.monotonic()),
+                host=self.health_host,
             )
         await self.application.initialize()
         await self.application.start()
