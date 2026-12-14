@@ -52,12 +52,15 @@ def build_response(
 async def start_health_server(
     port: int,
     get_state: Callable[[], tuple[float | None, float, float]],
+    *,
+    host: str | None = HEALTH_HOST,
 ) -> asyncio.Server | None:
     """Start the health server; return None (after one log line) if it cannot bind.
 
     Args:
         port: TCP port; 0 picks an ephemeral port.
         get_state: Returns (last_success, started_at, now) in monotonic seconds.
+        host: Address to listen on; None means all interfaces.
     """
 
     async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
@@ -71,7 +74,7 @@ async def start_health_server(
             writer.close()
 
     try:
-        return await asyncio.start_server(handle, HEALTH_HOST, port)
+        return await asyncio.start_server(handle, host, port)
     except OSError:
         logger.error("Health endpoint could not bind its port; polling continues")
         return None

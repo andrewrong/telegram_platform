@@ -329,7 +329,9 @@ async def test_runner_serves_health_while_running_and_closes_after(tmp_path: Pat
                 seen["result"] = await _http_get(seen["port"])
             return await super().get_updates(**kwargs)
 
-    runner = ReliableUpdateRunner(_FakeApp(Bot(ref, [[]])), tmp_path / "inbox.db", health_port=0)
+    runner = ReliableUpdateRunner(
+        _FakeApp(Bot(ref, [[]])), tmp_path / "inbox.db", health_port=0, health_host="127.0.0.1"
+    )
     ref.append(runner)
     await asyncio.wait_for(runner.run(), timeout=10)
 
@@ -462,3 +464,21 @@ async def test_other_non_retryable_error_still_sleeps_cap(
 
     assert sleeps == [RETRY_DELAY_CAP_SECONDS]
     assert runner.consecutive_conflicts == 0
+
+
+@pytest.mark.asyncio
+async def test_health_host_loopback_only() -> None:
+    # covers: A1
+    import socket
+
+    from src.bot.health import start_health_server
+
+    server = await start_health_server(0, lambda: (None, 0.0, 0.0), host="127.0.0.1")
+    assert server is not None
+    try:
+        addrs = [sk.getsockname()[0] for sk in server.sockets]
+        assert addrs == ["127.0.0.1"]
+        assert all(sk.family == socket.AF_INET for sk in server.sockets)
+    finally:
+        server.close()
+        await server.wait_closed()
