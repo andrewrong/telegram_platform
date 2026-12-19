@@ -1,5 +1,5 @@
 # Build stage
-FROM python:3.12-slim AS builder
+FROM python:3.15.3-slim AS builder
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 RUN uv pip install --no-cache --compile-bytecode -e .
 
 # Production stage
-FROM python:3.12-slim AS production
+FROM python:3.15.3-slim AS production
 
 WORKDIR /app
 
