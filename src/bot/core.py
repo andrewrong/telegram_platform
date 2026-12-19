@@ -128,9 +128,6 @@ class TelegramBot:
             ocr_engine=self.settings.ingredient_ocr_engine,
         )
 
-        # Store services in application for access from handlers
-        self.application.ocr_service = ocr_service
-
         # Initialize media group manager for handling albums
         media_group_manager = MediaGroupManager(timeout_seconds=3.0)
 
