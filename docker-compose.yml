@@ -2,8 +2,8 @@ version: '3.8'
 
 services:
   telegram-bot:
-    # crew sets CREW_IMAGE (<service>:<short sha>) on deploy; a local build keeps the old tag.
-    image: ${CREW_IMAGE:-telegram-asr-bot:latest}
+    # keeper sets KEEPER_IMAGE (<service>:<short sha>) on deploy; a local build keeps the old tag.
+    image: ${KEEPER_IMAGE:-telegram-asr-bot:latest}
     build:
       context: .
       target: production
@@ -27,15 +27,15 @@ services:
       - ASR_SERVICE_URL=${ASR_SERVICE_URL_DOCKER:-http://host.docker.internal:28113}
       - OCR_SERVICE_URL=${OCR_SERVICE_URL_DOCKER:-http://host.docker.internal:18100}
 
-    # Under crew the file is telegram_platform.env of the secrets directory crew hands as
-    # CREW_SECRETS; a local run (CREW_SECRETS unset) reads ./.env. Never in Git.
+    # Under keeper the file is telegram_platform.env of the secrets directory keeper hands as
+    # KEEPER_SECRETS; a local run (KEEPER_SECRETS unset) reads ./.env. Never in Git.
     env_file:
-      - ${CREW_SECRETS:-.}/${CREW_SECRETS:+telegram_platform}.env
+      - ${KEEPER_SECRETS:-.}/${KEEPER_SECRETS:+telegram_platform}.env
 
     # Mount logs and the durable update inbox for persistence
     volumes:
-      - ${CREW_SERVICE_DIR:-.}/logs:/app/logs
-      - ${CREW_SERVICE_DIR:-.}/data:/app/data
+      - ${KEEPER_SERVICE_DIR:-.}/logs:/app/logs
+      - ${KEEPER_SERVICE_DIR:-.}/data:/app/data
 
     # Network configuration
     extra_hosts:
