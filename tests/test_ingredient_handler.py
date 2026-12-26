@@ -53,7 +53,7 @@ def mock_update():
     update.effective_user.username = "testuser"
     update.effective_message = MagicMock(spec=Message)
     update.effective_message.chat = MagicMock(spec=Chat)
-    update.effective_message.chat.id = -1001234567890
+    update.effective_message.chat.id = -10011112222
     update.effective_message.chat.type = "group"
     update.effective_message.chat.title = "Test Group"
     update.effective_message.media_group_id = None
@@ -91,10 +91,10 @@ class TestIngredientHandler:
             analyzer=mock_analyzer,
             ocr_service=mock_ocr_service,
             media_group_manager=mock_media_manager,
-            channel_id=-1001234567890,
+            channel_id=-10011112222,
         )
         assert handler._has_channel_filter
-        assert handler.channel_id == -1001234567890
+        assert handler.channel_id == -10011112222
 
     def test_init_with_topic_filter(self, mock_analyzer, mock_ocr_service, mock_media_manager):
         """Test handler initialization with channel and topic filter."""
@@ -102,12 +102,12 @@ class TestIngredientHandler:
             analyzer=mock_analyzer,
             ocr_service=mock_ocr_service,
             media_group_manager=mock_media_manager,
-            channel_id=-1001234567890,
+            channel_id=-10011112222,
             topic_id=123,
         )
         assert handler._has_channel_filter
         assert handler._has_topic_filter
-        assert handler.channel_id == -1001234567890
+        assert handler.channel_id == -10011112222
         assert handler.topic_id == 123
 
     @pytest.mark.asyncio
@@ -161,7 +161,7 @@ class TestIngredientHandler:
             analyzer=mock_analyzer,
             ocr_service=mock_ocr_service,
             media_group_manager=mock_media_manager,
-            channel_id=-1001234567890,
+            channel_id=-10011112222,
         )
         await handler.handle(mock_update, mock_context)
 
@@ -449,6 +449,10 @@ class TestIngredientHandler:
             mock_analyzer.analyze_from_text.assert_called_once()
 
 
+LOG_CHAT_ID = -10022223333
+LOG_OTHER_CHAT_ID = -10033334444
+
+
 @pytest.mark.asyncio
 async def test_handler_logs_no_identifiers(
     mock_analyzer, mock_ocr_service, mock_media_manager, mock_update, mock_context, caplog
@@ -458,7 +462,7 @@ async def test_handler_logs_no_identifiers(
     mock_update.effective_user.username = "secret_user_name"
     mock_update.effective_user.id = 424242
     chat = mock_update.effective_message.chat
-    chat.id = -1009876543210
+    chat.id = LOG_CHAT_ID
     chat.title = "Secret Chat Title"
     mock_update.effective_message.message_thread_id = 777001
     photo = MagicMock(spec=PhotoSize)
@@ -481,19 +485,19 @@ async def test_handler_logs_no_identifiers(
         analyzer=mock_analyzer,
         ocr_service=mock_ocr_service,
         media_group_manager=mock_media_manager,
-        channel_id=-1009876543210,
+        channel_id=LOG_CHAT_ID,
         topic_id=777001,
     )
     await handler.handle(mock_update, mock_context)
     # A message from another chat and topic exercises the ignore paths.
-    chat.id = -1005550001111
+    chat.id = LOG_OTHER_CHAT_ID
     await handler.handle(mock_update, mock_context)
 
     assert caplog.records
     text = "\n".join(record.getMessage() for record in caplog.records)
     for value in (
-        "1009876543210",
-        "1005550001111",
+        str(abs(LOG_CHAT_ID)),
+        str(abs(LOG_OTHER_CHAT_ID)),
         "424242",
         "secret_user_name",
         "Secret Chat Title",

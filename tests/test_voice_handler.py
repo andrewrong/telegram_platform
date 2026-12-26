@@ -30,7 +30,7 @@ class TestVoiceHandler:
         """Create voice handler with group filter configured."""
         return VoiceHandler(
             asr_service=mock_asr,
-            allowed_group_ids=[-1001234567890],
+            allowed_group_ids=[-10011112222],
         )
 
     @pytest.fixture
@@ -53,7 +53,7 @@ class TestVoiceHandler:
         update.effective_message.voice.duration = 5
         update.effective_message.voice.file_size = 1024
         update.effective_message.chat = MagicMock(spec=Chat)
-        update.effective_message.chat.id = -1001234567890
+        update.effective_message.chat.id = -10011112222
         update.effective_message.reply_text = AsyncMock()
         return update
 
@@ -272,7 +272,7 @@ class TestVoiceHandlerWithGroupFilter:
         """Create voice handler with group filter configured."""
         return VoiceHandler(
             asr_service=mock_asr,
-            allowed_group_ids=[-1001234567890],
+            allowed_group_ids=[-10011112222],
         )
 
     @pytest.fixture
@@ -288,7 +288,7 @@ class TestVoiceHandlerWithGroupFilter:
         update.effective_message.voice.duration = 5
         update.effective_message.voice.file_size = 1024
         update.effective_message.chat = MagicMock(spec=Chat)
-        update.effective_message.chat.id = -1001234567890  # Allowed group
+        update.effective_message.chat.id = -10011112222  # Allowed group
         update.effective_message.reply_text = AsyncMock()
         return update
 
@@ -304,7 +304,7 @@ class TestVoiceHandlerWithGroupFilter:
         update.effective_message.voice.file_id = "test_file_id"
         update.effective_message.voice.file_size = 1024  # Small file
         update.effective_message.chat = MagicMock(spec=Chat)
-        update.effective_message.chat.id = -1009999999999  # Unauthorized group
+        update.effective_message.chat.id = -10044445555  # Unauthorized group
         update.effective_message.reply_text = AsyncMock()
         return update
 
@@ -387,8 +387,9 @@ class TestVoiceHandlerWithGroupFilter:
         handler.asr_service.process_audio.assert_called_once()
 
 
+SENSITIVE_CHAT_ID = -10022223333
 SENSITIVE_VALUES = (
-    "-1009876543210",
+    str(SENSITIVE_CHAT_ID),
     "424242",
     "secret_user_name",
     "Secret Chat Title",
@@ -414,7 +415,7 @@ def _sensitive_message(kind: str) -> MagicMock:
     media.mime_type = "audio/mpeg"
     setattr(message, kind, media)
     chat = MagicMock(spec=Chat)
-    chat.id = -1009876543210
+    chat.id = SENSITIVE_CHAT_ID
     chat.title = "Secret Chat Title"
     chat.username = "secret_user_name"
     chat.type = "supergroup"
@@ -437,7 +438,7 @@ async def test_handlers_do_not_log_identifiers(
         return_value=AudioProcessResult(success=True, text="hi", error="")
     )
     handler = VoiceHandler(
-        asr_service=asr, allowed_group_ids=[-1009876543210] if filtered else None
+        asr_service=asr, allowed_group_ids=[SENSITIVE_CHAT_ID] if filtered else None
     )
     context = MagicMock(spec=ContextTypes.DEFAULT_TYPE)
     context.bot = AsyncMock()
@@ -462,7 +463,7 @@ async def test_handlers_do_not_log_identifiers(
 def test_constructor_does_not_log_allowed_group_ids(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)
 
-    VoiceHandler(asr_service=AsyncMock(), allowed_group_ids=[-1009876543210])
+    VoiceHandler(asr_service=AsyncMock(), allowed_group_ids=[SENSITIVE_CHAT_ID])
 
     assert caplog.records
-    assert "1009876543210" not in _logged_text(caplog)
+    assert str(abs(SENSITIVE_CHAT_ID)) not in _logged_text(caplog)
